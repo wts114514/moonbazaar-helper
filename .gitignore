@@ -1,41 +1,17 @@
-# Dependencies
 node_modules/
-package-lock.json
-yarn.lock
-
-# Build outputs
-build/
 dist/
+dist-*/
+build/
+release/
 out/
 *.exe
 *.blockmap
 latest.yml
-
-# Electron
-.electron-builder-cache/
-
-# Env & secrets
+*.log
 .env
-.env.local
-*.key
-secrets/
-.hashes.json
-
-# OS
+.env.*
+.dev.vars
+*.bak
+*.tmp
 .DS_Store
 Thumbs.db
-desktop.ini
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# Logs
-*.log
-npm-debug.log*
-
-# Temporary
-*.tmp
-.temp/

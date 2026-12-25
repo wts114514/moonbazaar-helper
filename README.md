@@ -1,48 +1,79 @@
-# MoonBazaar Helper (Open Source)
+# MoonBazaar Helper（开源版 / Open Source Edition）
 
-> 📦 **想下载软件？** 去 [moonbazaar-auto Releases](https://github.com/wts114514/moonbazaar-auto/releases)
-> 🐛 **想反馈 Bug？** 去 [moonbazaar-auto Issues](https://github.com/wts114514/moonbazaar-auto/issues)
-> 💬 **用户群 / FAQ？** 访问 [moonbazaar.de5.net](https://moonbazaar.de5.net)
+> 本仓库由白名单脚本从 v1.0.15 源码生成，只包含可公开部分；**核心业务模块闭源**，不在本仓库分发。
 
-这个仓库是 MoonBazaar Helper 的**开源部分**，包含 Electron 框架、UI 层、接口定义和架构文档。
-
-**核心模块未开源**，包括：
-- `preload-inject.js`（注入到 MoonBazaar 页面的核心脚本）
-- 完整的 Cloudflare Worker 后端实现
-- 卡密生成与校验算法
-- 请求签名机制
-
----
-
-## 这是什么
-
-MoonBazaar Helper 是一款 Windows 桌面工具，帮助用户更高效地完成 [MoonBazaar](https://moonbazaar.xyz) 平台上的问卷任务。
-
-## 开源范围
+## 开源范围（白名单）
 
 | 模块 | 状态 | 说明 |
-|---|---|---|
-| Electron 主进程框架 | ✅ 开源 | 窗口管理、多标签浏览器、自动更新 |
-| 前端 UI | ✅ 开源 | Tailwind + Font Awesome |
-| IPC 接口定义 | ✅ 开源 | 主进程与渲染进程的通信接口 |
-| Worker 路由结构 | ✅ 开源（Demo） | 只展示 API 设计，不含实现 |
-| 核心注入脚本 | ❌ 闭源 | 核心资产 |
-| Worker 完整实现 | ❌ 闭源 | 涉及签名、卡密、KV 缓存 |
-| 卡密算法 | ❌ 闭源 | 商业机密 |
+| --- | --- | --- |
+| Electron 主进程壳（`main.js`） | ✅ 开源 | 窗口、标题栏、本地资源服务、基础 IPC 占位 |
+| 渲染层 UI（`src/index.html`、`src/renderer.js` 等） | ✅ 开源 | Tailwind + Font Awesome 界面与基础浏览器标签框架 |
+| IPC 契约（`preload.js`） | ✅ 开源 | `window.api` 接口定义；闭源能力以占位返回 |
+| 示例 AI 模块（`src/ai-provider.example.js`） | ✅ 示例 | 本地占位响应，可自行接入任意 OpenAI 兼容服务 |
+| 示例注入模块（`src/preload-inject.example.js`） | ✅ 占位 | 安全空壳，仅用于验证 webview preload 装载 |
+| 构建脚本与便携版配置 | ✅ 开源 | 含安装版与 Windows 便携版构建配置及数据隔离说明 |
 
-## 技术栈
+## 闭源模块（不在本仓库）
 
-- **Electron 30** — 桌面应用框架
-- **Tailwind CSS** — UI 样式
-- **Cloudflare Workers + D1 + KV + R2** — 后端
-- **electron-updater** — 自动更新
-- **electron-builder** — 打包
+- 核心答题注入脚本与题目提取/选项匹配/答案弹窗实现
+- Cloudflare Worker 云端实现（签名校验、卡密、AI 代理、版本下发等）
+- 卡密生成/校验/签名/验签核心算法与后台管理
+- 旧版本清理器敏感实现、混淆脚本与密钥
+- 私有后台地址、真实 API Key / Cookie / 用户数据
 
-## 本地运行
+详见 [CLOSED_MODULES.md](CLOSED_MODULES.md)。
+
+## 开发与运行
 
 ```bash
-# 安装依赖
 npm install
-
-# 启动开发版
 npm start
+```
+
+> 首次运行会打开欢迎页；同意条款后进入主界面。开源版的 AI、卡密、反馈等接口为占位实现，不连接任何私有后端。
+
+## 构建
+
+### 安装版（NSIS）
+
+```bash
+npm run build:win
+# 产物：dist-open/MoonBazaarHelperOpen-Setup-1.0.15.exe
+```
+
+### Windows 便携版（portable）
+
+```bash
+npm run build:portable
+# 产物：dist-open-portable/MoonBazaarHelperOpen-Portable-1.0.15.exe
+```
+
+便携版运行时由 electron-builder 注入 `PORTABLE_EXECUTABLE_DIR` / `PORTABLE_EXECUTABLE_FILE` 环境变量：
+
+- 数据目录固定为 `<便携版所在目录>/data`（`userData` 隔离），不会读取或覆盖安装版的 `%APPDATA%/MoonBazaarHelper`。
+- 安装版也不会读取或覆盖便携版 `data/`；显式传入 `--user-data-dir=<dir>` 时两端都尊重该参数。
+- 便携版不做原地替换更新，仅提示前往下载页手动下载新版便携包。
+
+## 目录结构
+
+```
+.
+├── main.js                          # Electron 壳（含便携版数据隔离）
+├── preload.js                       # IPC 契约
+├── src/
+│   ├── index.html / renderer.js     # UI 与基础浏览器框架
+│   ├── welcome.html                 # 首次运行欢迎页
+│   ├── ai-provider.example.js       # 示例 AI 模块（占位）
+│   ├── preload-inject.example.js    # 示例注入模块（占位）
+│   ├── tailwind.min.js
+│   └── fa/                          # Font Awesome 资源
+├── assets/                          # 图标
+├── electron-builder.installer.yml   # 安装版构建配置
+├── electron-builder.portable.yml    # 便携版构建配置
+├── CLOSED_MODULES.md                # 闭源模块清单
+└── LICENSE                          # MIT
+```
+
+## 许可证
+
+[MIT](LICENSE)

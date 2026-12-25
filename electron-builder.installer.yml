@@ -1,0 +1,28 @@
+# 开源版安装包构建配置（NSIS）。输出目录 dist-open，不触碰完整版 dist-* 与 latest.yml。
+appId: com.moonbazaar.helper.open
+productName: MoonBazaarHelperOpen
+artifactName: ${productName}-Setup-${version}.${ext}
+asar: true
+directories:
+  output: dist-open
+files:
+  - "**/*"
+  - "!dist*/**"
+  - "!build/**"
+  - "!release/**"
+  - "!*.md"
+  - "!**/*.md"
+  - "!*.yml"
+  - "!*.yaml"
+  - "!**/*.map"
+win:
+  target:
+    - nsis
+  icon: assets/icon.png
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: MoonBazaar Helper Open

@@ -1,18 +1,20 @@
 {
-  "name": "moonbazaar-helper-oss",
-  "version": "1.0.5",
-  "description": "MoonBazaar Helper 开源部分 · Electron 桌面助手",
-  "main": "electron/main.js",
+  "name": "moonbazaar-helper-open",
+  "version": "1.0.15",
+  "description": "MoonBazaar Helper 开源版（白名单筛选）：Electron 壳、UI 与基础浏览器框架",
+  "main": "main.js",
   "author": "wts114514",
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/wts114514/moonbazaar-helper.git"
-  },
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "build:win": "electron-builder --win --config electron-builder.installer.yml",
+    "build:portable": "electron-builder --win --config electron-builder.portable.yml"
+  },
+  "dependencies": {
+    "electron-store": "^8.2.0"
   },
   "devDependencies": {
-    "electron": "^30.0.0"
+    "electron": "^30.0.0",
+    "electron-builder": "^24.0.0"
   }
 }

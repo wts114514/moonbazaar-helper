@@ -1,0 +1,24 @@
+# 开源版 Windows 便携版构建配置（electron-builder portable）。
+# 独立输出目录 dist-open-portable，产物 MoonBazaarHelperOpen-Portable-${version}.exe；
+# 运行时读取 PORTABLE_EXECUTABLE_DIR / PORTABLE_EXECUTABLE_FILE，将 userData 隔离到 <便携目录>/data，
+# 不读写安装版 %APPDATA%/MoonBazaarHelper 配置，也不做原地替换更新。
+appId: com.moonbazaar.helper.open
+productName: MoonBazaarHelperOpen
+artifactName: ${productName}-Portable-${version}.${ext}
+asar: true
+directories:
+  output: dist-open-portable
+files:
+  - "**/*"
+  - "!dist*/**"
+  - "!build/**"
+  - "!release/**"
+  - "!*.md"
+  - "!**/*.md"
+  - "!*.yml"
+  - "!*.yaml"
+  - "!**/*.map"
+win:
+  target:
+    - portable
+  icon: assets/icon.png

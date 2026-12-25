@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>欢迎使用 MoonBazaar Helper</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>body { font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; }</style>
+</head>
+<body class="bg-slate-50 h-screen flex items-center justify-center p-6">
+<div class="bg-white rounded-2xl shadow-xl max-w-3xl w-full max-h-[90vh] flex flex-col">
+  <div class="p-8 border-b border-slate-100">
+    <h1 class="text-2xl font-black text-slate-900">👋 欢迎使用 MoonBazaar Helper</h1>
+    <p class="text-sm text-slate-500 mt-2">首次使用前，请阅读并同意以下协议</p>
+  </div>
+  <div class="flex-1 overflow-y-auto p-8 space-y-6" style="max-height: 500px;">
+    <section>
+      <h2 class="font-bold text-lg mb-2 text-slate-800">🛡️ 免责声明</h2>
+      <div class="text-sm text-slate-600 leading-relaxed space-y-2">
+        <p>1. 本软件为第三方辅助工具，<strong>与 MoonBazaar 官方无任何关联</strong>。</p>
+        <p>2. 本软件仅提供问卷提醒、AI 辅助、记录共享、主题自定义等功能。</p>
+        <p>3. <strong>禁止使用本软件从事任何违法用途</strong>，包括但不限于：伪造账号、刷单、绕过风控、发布违法内容。</p>
+        <p>4. <strong>禁止使用本软件从事任何违反 MoonBazaar 用户协议的行为。</strong>用户因使用本软件导致的账号封禁、积分损失等后果，由用户自行承担。</p>
+        <p>5. 使用本软件即表示你已阅读、理解并同意上述条款。</p>
+      </div>
+    </section>
+    <section>
+      <h2 class="font-bold text-lg mb-2 text-slate-800">🔒 隐私协议</h2>
+      <div class="text-sm text-slate-600 leading-relaxed space-y-2">
+        <p><strong>本地保存（不会上传）：</strong>MoonBazaar 账号、密码、Cookie、AI API Key。</p>
+        <p><strong>上传到云端（匿名）：</strong>问卷编号 + 答案、被踢位置、回声洞留言、随机设备 ID。</p>
+        <p>我们<strong>不会</strong>上传任何可识别个人身份的信息。</p>
+      </div>
+    </section>
+  </div>
+  <div class="p-6 border-t border-slate-100 flex items-center justify-between">
+    <label class="flex items-center gap-2 text-sm text-slate-600 cursor-pointer">
+      <input type="checkbox" id="agree-checkbox" class="w-4 h-4">
+      我已阅读并同意上述条款
+    </label>
+    <button id="agree-btn" disabled class="bg-slate-300 text-slate-500 font-bold px-8 py-3 rounded-lg cursor-not-allowed">
+      进入软件
+    </button>
+  </div>
+</div>
+<script>
+  const checkbox = document.getElementById('agree-checkbox');
+  const btn = document.getElementById('agree-btn');
+  checkbox.onchange = () => {
+    btn.disabled = !checkbox.checked;
+    btn.className = checkbox.checked
+      ? 'bg-gradient-to-r from-sky-500 to-sky-700 text-white font-bold px-8 py-3 rounded-lg hover:shadow-lg transition cursor-pointer'
+      : 'bg-slate-300 text-slate-500 font-bold px-8 py-3 rounded-lg cursor-not-allowed';
+  };
+  btn.onclick = () => window.api.agreeTerms();
+
+  // 首次启动欢迎页无设置草稿：主进程询问关闭时直接放行，避免窗口卡死
+  if (window.api && window.api.onRequestCloseCheck) {
+    window.api.onRequestCloseCheck(() => window.api.closeCheckResponse({ allow: true, urls: [] }));
+  }
+</script>
+</body>
+</html>
