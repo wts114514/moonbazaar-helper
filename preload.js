@@ -77,6 +77,8 @@ contextBridge.exposeInMainWorld('api', {
   restoreFactory: () => ipcRenderer.invoke('restore-factory'),
   openMailto: (payload) => ipcRenderer.invoke('open-mailto', payload),
 
+  // 标准邮箱接入（IMAP/POP3/Exchange，v1.0.16）—— 凭据本地 safeStorage 加密，不上传服务器
+
   // 成就 / 历史
   getAchievements: () => ipcRenderer.invoke('get-achievements'),
   unlockAchievement: (payload) => ipcRenderer.invoke('unlock-achievement', payload),
@@ -123,6 +125,28 @@ contextBridge.exposeInMainWorld('api', {
   // 代理推送
   onProxyStatus: (cb) => ipcRenderer.on('proxy-status', (e, data) => cb(data)),
   onProxyDetected: (cb) => ipcRenderer.on('proxy-detected', (e, data) => cb(data)),
+
+  // v1.0.19 多账号 / 封禁 / 站点数据 / 游戏安全 / 完整性
+  accountsList: () => ipcRenderer.invoke('accounts-list'),
+  accountsCapture: (payload) => ipcRenderer.invoke('accounts-capture', payload),
+  accountsSelect: (key) => ipcRenderer.invoke('accounts-select', key),
+  accountsRemove: (key) => ipcRenderer.invoke('accounts-remove', key),
+  accountBanCheck: () => ipcRenderer.invoke('account-ban-check'),
+  siteDashboard: () => ipcRenderer.invoke('site-dashboard'),
+  siteTransactions: (limit, offset) => ipcRenderer.invoke('site-transactions', limit, offset),
+  gameStatus: () => ipcRenderer.invoke('game-status'),
+  gameStart: (cfg) => ipcRenderer.invoke('game-start', cfg),
+  gameStop: () => ipcRenderer.invoke('game-stop'),
+  gameSpinOnce: () => ipcRenderer.invoke('game-spin-once'),
+  gameClearLog: () => ipcRenderer.invoke('game-clear-log'),
+  gameExportLog: () => ipcRenderer.invoke('game-export-log'),
+  integrityStatus: () => ipcRenderer.invoke('integrity-status'),
+  integrityRecheck: () => ipcRenderer.invoke('integrity-recheck'),
+  integrityRestore: () => ipcRenderer.invoke('integrity-restore'),
+  integrityExportLog: () => ipcRenderer.invoke('integrity-export-log'),
+  onIntegrityStatus: (cb) => ipcRenderer.on('integrity-status', (e, data) => cb(data)),
+  onGameState: (cb) => ipcRenderer.on('game-state', (e, data) => cb(data)),
+  onGameLog: (cb) => ipcRenderer.on('game-log', (e, data) => cb(data)),
 
   // 主进程事件
   onUpdateStatus: (cb) => ipcRenderer.on('update-status', (e, data) => cb(data)),

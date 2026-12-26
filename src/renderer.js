@@ -518,6 +518,8 @@ document.querySelectorAll('.sidebar-item').forEach(btn => {
       case 'about':        loadAbout(); break;
       case 'templates':    loadTemplates(); break;
       case 'achievements': loadAchievements(); break;
+      case 'site':         renderSiteDashboard(); break;
+      case 'accounts':     renderAccountList(); break;
       case 'settings':
         loadCustomScript();
         loadAiUsage();
@@ -2147,23 +2149,6 @@ if (emailSendBtn) {
 }
 
 // ============================================================
-// 用户反馈
-// ============================================================
-const fbBugBtn = document.getElementById('fb-bug-btn');
-if (fbBugBtn) {
-  fbBugBtn.onclick = () => window.api.openExternal(`${GH_BASE}/issues/new?template=bug_report.yml`);
-}
-
-const fbFeatureBtn = document.getElementById('fb-feature-btn');
-if (fbFeatureBtn) {
-  fbFeatureBtn.onclick = () => window.api.openExternal(`${GH_BASE}/issues/new?template=feature_request.yml`);
-}
-
-const fbListBtn = document.getElementById('fb-list-btn');
-if (fbListBtn) {
-  fbListBtn.onclick = () => window.api.openExternal(`${GH_BASE}/issues`);
-}
-
 const fbVoteBtn = document.getElementById('fb-vote-btn');
 if (fbVoteBtn) {
   const url = `${GH_BASE}/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement+sort%3Areactions-%2B1-desc`;
@@ -3582,3 +3567,242 @@ setTimeout(bindLanguageSelector, 200);
 function startProxyMonitor() {
   // 代理 UI 由主进程推送更新，这里留空即可
 }
+// ============================================================
+// v1.0.19 多账号 / 封禁 / 站点数据 / 游戏安全 / 完整性 UI
+// 所有顶层绑定均先检查元素存在，避免静默失效；启动末尾打自检日志
+// ============================================================
+const mbV1019 = {
+  txOffset: 0,
+  ban: null,
+  integrity: null,
+};
+
+function mbOn(id, event, fn) {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener(event, fn);
+  else console.warn('[v1.0.19] 缺失元素:', id);
+}
+
+function mbSetText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+function mbShowBanBanner(ban) {
+  const box = document.getElementById('site-ban-banner');
+  if (!box) return;
+  mbV1019.ban = ban;
+  if (ban && ban.banned) {
+    box.classList.remove('hidden');
+    box.textContent = `⛔ 账号已被封禁：${ban.reason || '未提供原因'}${ban.date ? `（封禁日期：${ban.date}）` : ''}。网络层已前置拦截站点请求，请切换账号或申诉。`;
+  } else {
+    box.classList.add('hidden');
+  }
+  const nav = document.querySelector('.sidebar-item[data-page="site"]');
+  if (nav) {
+    nav.style.color = ban && ban.banned ? '#dc2626' : '';
+    nav.title = ban && ban.banned ? `已封禁：${ban.reason || '未提供原因'}` : '站点数据';
+  }
+}
+
+function renderAccountList() {
+  const box = document.getElementById('accounts-list');
+  if (!box || !window.api?.accountsList) return;
+  window.api.accountsList().then(res => {
+    if (!res || !res.ok) { box.textContent = '读取账号失败'; return; }
+    if (!res.encryption) {
+      box.innerHTML = `<div class="text-amber-700 bg-amber-50 border rounded p-3 mb-2">系统加密（safeStorage）当前不可用，已拒绝明文保存账号凭据。</div>`;
+    }
+    if (!res.accounts.length) {
+      box.innerHTML = '<div class="text-slate-400">暂无已保存账号。在内置浏览器登录 example.com 后点「保存当前浏览器登录」。</div>';
+      return;
+    }
+    box.innerHTML = res.accounts.map(a => {
+      const ban = a.ban && a.ban.banned ? `<span class="text-red-600 font-bold ml-2">⛔ 已封禁：${escapeHtml(a.ban.reason || '未提供原因')}</span>` : '';
+      return `<div class="flex items-center justify-between border border-slate-200 rounded-lg px-4 py-2.5">
+        <div class="min-w-0"><span class="font-bold">${escapeHtml(a.username || '未命名账号')}</span>
+          <span class="text-xs text-slate-400 ml-2">${escapeHtml(a.key)}</span>${ban}</div>
+        <div class="flex gap-2">
+          ${a.isCurrent ? '<span class="text-xs font-bold text-green-600">当前</span>' : `<button class="acc-select text-xs font-bold px-3 py-1 rounded bg-blue-50 text-blue-700 hover:bg-blue-100" data-key="${escapeHtml(a.key)}">切换</button>`}
+          <button class="acc-remove text-xs font-bold px-3 py-1 rounded bg-slate-100 text-slate-500 hover:bg-slate-200" data-key="${escapeHtml(a.key)}">移除</button>
+        </div>
+      </div>`;
+    }).join('');
+    box.querySelectorAll('.acc-select').forEach(b => {
+      b.onclick = async () => {
+        const r = await window.api.accountsSelect(b.dataset.key);
+        if (r && r.ok) { mbToast('已切换账号，旧任务已取消'); renderAccountList(); renderSiteDashboard(); }
+        else mbToast(r?.error || '切换失败', 'error');
+      };
+    });
+    box.querySelectorAll('.acc-remove').forEach(b => {
+      b.onclick = async () => {
+        const r = await window.api.accountsRemove(b.dataset.key);
+        if (r && r.ok) { mbToast('已移除账号'); renderAccountList(); }
+      };
+    });
+  }).catch(e => mbToast('账号列表读取失败: ' + e.message, 'error'));
+}
+
+function renderSiteTable(rows) {
+  if (!rows || !rows.length) return '<div class="text-slate-400">暂无记录</div>';
+  return `<div class="space-y-1 max-h-56 overflow-y-auto">${rows.slice(0, 30).map(r =>
+    `<div class="flex justify-between gap-2 border-b border-slate-100 pb-1">
+      <span class="truncate">${escapeHtml(r.createdAt || '')} ${escapeHtml(r.typeName || r.description || '')}</span>
+      <span class="${r.gain ? 'text-green-600' : 'text-red-500'} font-bold whitespace-nowrap">${r.gain ? '+' : ''}${escapeHtml(r.amount || '0')}</span>
+    </div>`).join('')}</div>`;
+}
+
+async function renderSiteDashboard({ appendTx = false } = {}) {
+  const box = document.getElementById('site-dashboard');
+  if (!box || !window.api?.siteDashboard) return;
+  const fallback = document.getElementById('site-fallback');
+  if (fallback) fallback.classList.add('hidden');
+  try {
+    const res = await window.api.siteDashboard();
+    const d = res.data || {};
+    const err = d.errors || {};
+    if (res.needsWebview && fallback) {
+      fallback.classList.remove('hidden');
+      fallback.innerHTML = '站点接口不可用或登录态已失效，请切回「主页」的内置浏览器登录后重试。';
+    }
+    if (d.account) {
+      mbSetText('site-account', `${escapeHtml(d.account.username || '未命名')} · UID ${escapeHtml(d.account.uid || '—')}<br>邮箱 ${escapeHtml(d.account.emailMasked || '—')} · 注册 ${escapeHtml(d.account.registeredAt || '—')}`);
+      const accountEl = document.getElementById('site-account');
+      if (accountEl) accountEl.innerHTML = `${escapeHtml(d.account.username || '未命名')} · UID ${escapeHtml(d.account.uid || '—')}<br>邮箱 ${escapeHtml(d.account.emailMasked || '—')} · 注册 ${escapeHtml(d.account.registeredAt || '—')}<br>质量分 ${d.account.qualityScore ?? '—'} · 地区 ${escapeHtml(d.account.countryCode || '—')}`;
+    } else if (err.account) mbSetText('site-account', err.account);
+    mbSetText('site-balance', d.account ? `${d.account.balanceGc || '—'} GC · 质量分 ${d.account.qualityScore ?? '—'} · 地区 ${d.account.countryCode || '—'}` : (err.account || '—'));
+    if (d.transactions) {
+      mbV1019.txOffset = d.transactions.rows.length;
+      const txEl = document.getElementById('site-tx');
+      if (txEl) txEl.innerHTML = `共 ${d.transactions.total} 条 · 已加载 ${d.transactions.rows.length} 条` + renderSiteTable(d.transactions.rows);
+      const more = document.getElementById('site-tx-more');
+      if (more) more.classList.toggle('hidden', mbV1019.txOffset >= d.transactions.total);
+    } else mbSetText('site-tx', err.transactions || '—');
+    const wd = d.withdraw;
+    const wdEl = document.getElementById('site-withdraw');
+    if (wd && wdEl) wdEl.innerHTML = `余额 ${escapeHtml(wd.balanceGc || '—')} GC<br>提现方式：${(wd.methods || []).map(m => escapeHtml(m.name)).join(' / ') || '—'}<br>记录条目提示：${wd.recordHint ?? '—'}`;
+    else mbSetText('site-withdraw', err.withdraw || '—');
+    const ref = d.referral;
+    const refEl = document.getElementById('site-referral');
+    if (ref && refEl) refEl.innerHTML = `邀请 ${(ref.items || []).length} 人${ref.hasMore ? '（还有更多）' : ''}<br>自定义码 ${escapeHtml(ref.customCode || '—')}<br>链接 ${escapeHtml(ref.customLink || ref.uidLink || '—')}`;
+    else mbSetText('site-referral', err.referral || '—');
+    const lot = d.lottery;
+    const lotEl = document.getElementById('site-lottery');
+    if (lot && lotEl) lotEl.innerHTML = `房间 ${lot.currentPlayers}/${lot.maxPlayers} · 入场 ${lot.entryCost} GC · 奖池 ${lot.prizeGc} GC<br>已加入 ${lot.alreadyJoined ? '是' : '否'} · 自动加入设置 ${lot.autoJoinEnabled ? '开启' : '关闭'}`;
+    else mbSetText('site-lottery', err.lottery || '—');
+    const cur = await window.api.accountsList();
+    const active = (cur.accounts || []).find(a => a.isCurrent);
+    mbShowBanBanner(active ? active.ban : null);
+  } catch (e) {
+    mbSetText('site-account', '站点面板加载失败：' + e.message);
+  }
+  if (appendTx && window.api.siteTransactions) {
+    try {
+      const more = await window.api.siteTransactions(100, mbV1019.txOffset);
+      if (more && more.ok) {
+        const txEl = document.getElementById('site-tx');
+        if (txEl) txEl.innerHTML = `共 ${more.data.total} 条 · 已加载 ${mbV1019.txOffset + more.data.rows.length} 条` + renderSiteTable(more.data.rows);
+        mbV1019.txOffset += more.data.rows.length;
+        const b = document.getElementById('site-tx-more');
+        if (b) b.classList.toggle('hidden', mbV1019.txOffset >= more.data.total);
+      }
+    } catch (e) { mbToast('加载更多流水失败: ' + e.message, 'error'); }
+  }
+}
+
+function renderIntegrity(state) {
+  if (!state) return;
+  mbV1019.integrity = state;
+  const box = document.getElementById('integrity-state');
+  if (box) {
+    const ok = state.ok;
+    box.innerHTML = `<span class="${ok ? 'text-green-600' : 'text-red-600'} font-bold">${ok ? '✅ 校验通过' : '⚠️ 校验未通过（非阻塞，自动更新已禁用）'}</span>
+      <div class="text-xs text-slate-500 mt-1">基线模式：${escapeHtml(state.mode || '')} · 校验时间：${state.checkedAt ? new Date(state.checkedAt).toLocaleString() : '—'}</div>
+      ${state.tampered?.length ? `<div class="text-xs text-red-600 mt-1">异常文件：${state.tampered.map(escapeHtml).join(', ')}</div>` : ''}
+      ${state.warnings?.length ? `<div class="text-xs text-amber-700 mt-1">${state.warnings.map(escapeHtml).join('; ')}</div>` : ''}`;
+  }
+  const banner = document.getElementById('integrity-banner');
+  if (banner) banner.classList.toggle('hidden', !!state.ok);
+  if (!state.ok) mbSetText('integrity-banner-text', `完整性校验未通过（${(state.tampered || []).join(', ') || '基线缺失'}），自动更新已禁用，不影响正常使用`);
+}
+
+function renderGameState(state) {
+  if (!state) return;
+  mbSetText('game-status', `自动模式：${state.running ? '运行中' : '关闭'} · 次数 ${state.spins || 0} · 赢 ${state.wins || 0} · 输 ${state.losses || 0} · 净收益 ${state.netGc || 0} GC${state.stopReason ? ` · 停止原因：${state.stopReason}` : ''}`);
+  const log = document.getElementById('game-log');
+  if (log && Array.isArray(state.lines) && state.lines.length) {
+    log.textContent = state.lines.slice(-60).map(l => `${l.time}  ${l.text}`).join('\n');
+    log.scrollTop = log.scrollHeight;
+  }
+}
+
+mbOn('site-refresh', 'click', () => renderSiteDashboard());
+mbOn('site-ban-check', 'click', async () => {
+  try {
+    const r = await window.api.accountBanCheck();
+    if (r && r.ok) { mbShowBanBanner(r.ban); mbToast(r.ban?.banned ? '账号已被封禁，已拦截请求' : '未检测到封禁'); renderSiteDashboard(); }
+    else mbToast(r?.error || '检测失败', 'error');
+  } catch (e) { mbToast('封禁检测失败: ' + e.message, 'error'); }
+});
+mbOn('site-tx-more', 'click', () => renderSiteDashboard({ appendTx: true }));
+mbOn('accounts-capture', 'click', async () => {
+  try {
+    const r = await window.api.accountsCapture({});
+    if (r && r.ok) { mbToast('已加密保存当前浏览器登录态'); renderAccountList(); renderSiteDashboard(); }
+    else mbToast(r?.error || '保存失败', 'error');
+  } catch (e) { mbToast('保存失败: ' + e.message, 'error'); }
+});
+mbOn('accounts-verify', 'click', async () => {
+  const r = await window.api.integrityRecheck();
+  renderIntegrity(r);
+  mbToast(r && r.ok ? '完整性校验通过' : '完整性校验异常，请查看日志', r && r.ok ? 'info' : 'error');
+});
+mbOn('game-spin-once', 'click', async () => {
+  const r = await window.api.gameSpinOnce();
+  mbToast(r && r.ok ? '单次抽奖已完成' : (r?.error || '抽奖失败'), r && r.ok ? 'info' : 'error');
+  const st = await window.api.gameStatus();
+  renderGameState(st);
+});
+mbOn('game-start', 'click', async () => {
+  const ack = document.getElementById('game-risk-ack');
+  if (!ack || !ack.checked) { mbToast('请先勾选风险提示，自动模式默认关闭', 'error'); return; }
+  const r = await window.api.gameStart({
+    stopProfit: Number(document.getElementById('game-profit')?.value) || 0,
+    stopLoss: Number(document.getElementById('game-loss')?.value) || 0,
+    intervalMs: Number(document.getElementById('game-interval')?.value) || 3000,
+    maxSpins: Number(document.getElementById('game-max')?.value) || 20,
+    riskAck: 'EXAMPLE_RISK_ACK',
+  });
+  mbToast(r && r.ok ? '受控自动抽奖已启动' : (r?.error || '启动失败'), r && r.ok ? 'info' : 'error');
+  if (r && r.status) renderGameState(r.status);
+});
+mbOn('game-stop', 'click', async () => { await window.api.gameStop(); mbToast('已手动停止'); });
+mbOn('game-export', 'click', async () => { const r = await window.api.gameExportLog(); if (r && r.ok) mbToast('日志已导出'); });
+mbOn('game-clear', 'click', async () => { await window.api.gameClearLog(); const st = await window.api.gameStatus(); renderGameState(st); });
+mbOn('integrity-recheck', 'click', async () => renderIntegrity(await window.api.integrityRecheck()));
+mbOn('integrity-restore', 'click', async () => { const r = await window.api.integrityRestore(); renderIntegrity(r); mbToast('已按当前安装文件刷新本地基线（不代表验证来源真实性）'); });
+mbOn('integrity-export', 'click', async () => { const r = await window.api.integrityExportLog(); if (r && r.ok) mbToast('校验日志已导出'); });
+mbOn('integrity-banner-recheck', 'click', async () => renderIntegrity(await window.api.integrityRecheck()));
+mbOn('integrity-banner-export', 'click', async () => { const r = await window.api.integrityExportLog(); if (r && r.ok) mbToast('校验日志已导出'); });
+mbOn('integrity-banner-close', 'click', () => { const b = document.getElementById('integrity-banner'); if (b) b.classList.add('hidden'); });
+
+if (window.api?.onIntegrityStatus) window.api.onIntegrityStatus(renderIntegrity);
+if (window.api?.onGameState) window.api.onGameState(renderGameState);
+if (window.api?.onGameLog) window.api.onGameLog((line) => {
+  const log = document.getElementById('game-log');
+  if (log) { log.textContent += `\n${line.time}  ${line.text}`; log.scrollTop = log.scrollHeight; }
+});
+
+(async () => {
+  try {
+    if (window.api?.integrityStatus) renderIntegrity(await window.api.integrityStatus());
+    if (window.api?.gameStatus) renderGameState(await window.api.gameStatus());
+    if (window.api?.accountsList) {
+      const res = await window.api.accountsList();
+      const active = (res.accounts || []).find(a => a.isCurrent);
+      if (active) mbShowBanBanner(active.ban);
+    }
+  } catch (e) { console.warn('[v1.0.19] 初始化异常:', e.message); }
+  console.log('[v1.0.19] 多账号/站点面板/游戏安全/完整性 UI 自检完成');
+})();

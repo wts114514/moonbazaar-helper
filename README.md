@@ -1,6 +1,8 @@
 # MoonBazaar Helper（开源版 / Open Source Edition）
 
-> 本仓库由白名单脚本从 v1.0.15 源码生成，只包含可公开部分；**核心业务模块闭源**，不在本仓库分发。
+> ⚠️ **品牌与商标声明（请务必先阅读 [TRADEMARK.md](TRADEMARK.md)）**：本仓库代码按 [MIT](LICENSE) 开源，但 “MoonBazaar”、“MoonBazaar Helper”、“泓祈” 等名称、Logo、图标、官方域名与发布渠道标识归作者保留。未经书面许可，不得将修改版/衍生版以相同或易混淆名称发布、冒充官方、用于商业分发或作为官方安装包分发；二次分发必须保留本声明并明确标注「非官方修改版」。本声明不改变 MIT 许可证本身。
+>
+> 本仓库由白名单脚本从 v1.0.19 源码生成，只包含可公开部分；**核心业务模块闭源**，不在本仓库分发。
 
 ## 开源范围（白名单）
 
@@ -18,10 +20,12 @@
 - 核心答题注入脚本与题目提取/选项匹配/答案弹窗实现
 - Cloudflare Worker 云端实现（签名校验、卡密、AI 代理、版本下发等）
 - 卡密生成/校验/签名/验签核心算法与后台管理
-- 旧版本清理器敏感实现、混淆脚本与密钥
-- 私有后台地址、真实 API Key / Cookie / 用户数据
+- 旧版本清理器敏感实现、混淆脚本、Fuses 与完整性私有基线
+- `core/` 下的多账号加密会话管理、站点 API 直连、游戏安全控制、运行时完整性校验
+- IMAP/POP3/Exchange 邮件凭据处理与 Brevo 发信回复链路
+- 私有后台地址、真实 API Key / Cookie / 用户数据、安装包与 `latest.yml`
 
-详见 [CLOSED_MODULES.md](CLOSED_MODULES.md)。
+详见 [CLOSED_MODULES.md](CLOSED_MODULES.md) 与 [TRADEMARK.md](TRADEMARK.md)。
 
 ## 开发与运行
 
@@ -71,6 +75,7 @@ npm run build:portable
 ├── electron-builder.installer.yml   # 安装版构建配置
 ├── electron-builder.portable.yml    # 便携版构建配置
 ├── CLOSED_MODULES.md                # 闭源模块清单
+├── TRADEMARK.md                     # 品牌与商标使用限制声明
 └── LICENSE                          # MIT
 ```
 

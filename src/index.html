@@ -114,7 +114,7 @@
   #mb-confirm-modal.show { display: flex; }
   .mb-confirm-box { background: #fff; border-radius: 16px; padding: 24px; max-width: 440px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.4); animation: fadeInModal 0.2s ease-out; }
   #cloud-config-bar { flex-shrink: 0; }
-  /* 侧边栏折叠（v1.0.16）：折叠成窄图标栏，仅图标 + tooltip + 当前高亮，文字与 Logo 文字隐藏 */
+  /* 侧边栏折叠（v1.0.18）：折叠成窄图标栏，仅图标 + tooltip + 当前高亮，文字与 Logo 文字隐藏 */
   #sidebar.collapsed { width: 4.5rem !important; }
   #sidebar.collapsed .sidebar-item span:not(.premium-badge) { display: none; }
   #sidebar.collapsed .sidebar-item { justify-content: center; padding-left: 0; padding-right: 0; }
@@ -204,6 +204,16 @@
   </span>
 </div>
 
+<!-- v1.0.19 完整性非阻塞告警条：校验失败仅提示 + 导出日志，不阻断启动与输入 -->
+<div id="integrity-banner" class="hidden bg-red-50 border-b border-red-200 text-red-800 px-4 py-2 text-xs flex items-center justify-between gap-3">
+  <span><i class="fas fa-shield-triangle mr-2"></i><span id="integrity-banner-text">完整性校验未通过，自动更新已禁用</span></span>
+  <span class="flex gap-2 whitespace-nowrap">
+    <button id="integrity-banner-recheck" class="bg-red-500 text-white font-bold px-2 py-1 rounded">重新校验</button>
+    <button id="integrity-banner-export" class="bg-white border border-red-200 text-red-700 font-bold px-2 py-1 rounded">导出日志</button>
+    <button id="integrity-banner-close" class="text-red-700 hover:text-red-900 font-bold px-1">&times;</button>
+  </span>
+</div>
+
 <!-- 顶部标题栏 -->
 <div id="titlebar">
   <div id="tab-bar"></div>
@@ -231,6 +241,8 @@
       <button data-page="surveys" title="问卷记录" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-bookmark w-4"></i> <span data-i18n="menuSurveys">问卷记录</span></button>
       <button data-page="echo" title="回声洞" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-comment-dots w-4"></i> <span data-i18n="menuEcho">回声洞</span></button>
       <button data-page="email" title="邮件助手" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-envelope-open-text w-4"></i> <span data-i18n="menuEmail">邮件助手</span></button>
+      <button data-page="site" title="站点数据" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-chart-line w-4"></i> <span>站点数据</span></button>
+      <button data-page="accounts" title="多账号" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-users w-4"></i> <span>多账号</span></button>
       <button data-page="templates" title="答案模板" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-layer-group w-4"></i> <span data-i18n="menuTemplates">答案模板</span></button>
       <button data-page="achievements" title="成就" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-trophy w-4"></i> <span data-i18n="menuAchievements">成就</span> <span id="ach-badge" class="premium-badge" style="display:none;">0</span></button>
       <button data-page="history" title="历史记录" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2.5"><i class="fas fa-clock-rotate-left w-4"></i> <span data-i18n="menuHistory">历史记录</span></button>
@@ -243,7 +255,7 @@
     </nav>
     <div id="sidebar-footer" class="p-3 border-t border-slate-100 text-xs text-slate-400 text-center">
       <div id="status-text">未激活</div>
-      <div>v<span id="app-version">1.0.16</span></div>
+      <div>v<span id="app-version">1.0.19</span></div>
       <div id="gc-progress-wrapper">
         <div class="flex justify-between">
           <span>GC 目标</span>
@@ -343,7 +355,8 @@
     <!-- 邮件助手 -->
     <section id="page-email" class="absolute inset-0 hidden overflow-y-auto p-8">
       <h1 class="text-2xl font-black mb-2 text-slate-900">📧 <span data-i18n="menuEmail">邮件助手</span></h1>
-      <p class="text-sm text-slate-500 mb-6">遇到封号/提现问题？AI 帮你生成一封得体的申诉邮件</p>
+      <p class="text-sm text-slate-500 mb-6">遇到封号/提现问题？AI 帮你生成一封得体的申诉邮件；也可接入自己的邮箱直接收验证码/申诉回复</p>
+
       <div class="max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-6">
         <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
           <label class="block text-sm font-bold mb-2">问题类型</label>
@@ -368,6 +381,75 @@
           <div class="flex gap-2 mt-4">
             <button id="email-copy" class="flex-1 bg-slate-100 text-slate-700 font-bold py-2 rounded-lg hover:bg-slate-200 transition text-sm"><i class="fas fa-copy mr-1"></i>复制</button>
             <button id="email-send" class="flex-1 text-white font-bold py-2 rounded-lg transition text-sm" style="background:var(--primary);"><i class="fas fa-paper-plane mr-1"></i>打开邮件客户端</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- v1.0.19 站点数据面板 + 游戏安全控制 -->
+    <section id="page-site" class="absolute inset-0 hidden overflow-y-auto p-8">
+      <div class="flex items-center justify-between mb-2 max-w-5xl">
+        <h1 class="text-2xl font-black text-slate-900">📊 站点数据</h1>
+        <div class="flex gap-2">
+          <button id="site-refresh" class="text-white font-bold px-4 py-2 rounded-lg text-sm" style="background:var(--primary);"><i class="fas fa-rotate-right mr-1"></i>刷新</button>
+          <button id="site-ban-check" class="bg-slate-100 text-slate-700 font-bold px-4 py-2 rounded-lg text-sm hover:bg-slate-200"><i class="fas fa-shield-halved mr-1"></i>检测封禁</button>
+        </div>
+      </div>
+      <p class="text-sm text-slate-500 mb-4 max-w-5xl">只读直连官网接口，使用当前账号的加密 Cookie，不硬编码站点 token；接口失败时自动回退内置浏览器展示。</p>
+      <div id="site-ban-banner" class="hidden max-w-5xl bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm mb-4 font-bold"></div>
+      <div id="site-fallback" class="hidden max-w-5xl bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-lg text-sm mb-4"></div>
+      <div id="site-dashboard" class="max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200"><h2 class="font-bold mb-3">账户状态</h2><div id="site-account" class="text-sm text-slate-600">点击「刷新」加载</div></div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200"><h2 class="font-bold mb-3">GC 余额 / 质量分 / 地区</h2><div id="site-balance" class="text-sm text-slate-600">—</div></div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200"><h2 class="font-bold mb-3">交易流水（动态分页）</h2><div id="site-tx" class="text-sm text-slate-600">—</div><button id="site-tx-more" class="hidden mt-2 text-xs font-bold px-3 py-1 rounded bg-slate-100 hover:bg-slate-200">加载更多</button></div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200"><h2 class="font-bold mb-3">提现记录 / 方式</h2><div id="site-withdraw" class="text-sm text-slate-600">—</div></div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200"><h2 class="font-bold mb-3">邀请信息</h2><div id="site-referral" class="text-sm text-slate-600">—</div></div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200"><h2 class="font-bold mb-3">游戏房间状态</h2><div id="site-lottery" class="text-sm text-slate-600">—</div></div>
+      </div>
+      <div class="max-w-5xl bg-white p-5 rounded-xl shadow-sm border border-slate-200 mt-4">
+        <h2 class="font-bold mb-1">🎮 游戏 / 抽奖安全控制</h2>
+        <p class="text-xs text-amber-700 mb-3">风险提示：每次抽奖都会真实扣除 GC，可能触发站点风控导致封号。自动模式默认关闭，须显式确认风险；提供手动停止、止盈/止损与日志导出。</p>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs mb-3">
+          <label>止盈 GC（0=不启用）<input id="game-profit" type="number" min="0" step="0.1" class="w-full border rounded px-2 py-1 mt-1" value="0"></label>
+          <label>止损 GC（0=不启用）<input id="game-loss" type="number" min="0" step="0.1" class="w-full border rounded px-2 py-1 mt-1" value="0"></label>
+          <label>间隔毫秒（最小 3000）<input id="game-interval" type="number" min="3000" step="500" class="w-full border rounded px-2 py-1 mt-1" value="3000"></label>
+          <label>最大次数（≤50）<input id="game-max" type="number" min="1" max="50" class="w-full border rounded px-2 py-1 mt-1" value="20"></label>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-700 mb-3 cursor-pointer"><input id="game-risk-ack" type="checkbox" class="w-4 h-4"> 我已了解抽奖风险，明确同意启用受控自动模式</label>
+        <div class="flex gap-2 mb-3 flex-wrap">
+          <button id="game-spin-once" class="bg-slate-100 text-slate-800 font-bold px-4 py-2 rounded-lg text-xs hover:bg-slate-200">手动转一次</button>
+          <button id="game-start" class="bg-amber-500 text-white font-bold px-4 py-2 rounded-lg text-xs hover:bg-amber-600">启用自动抽奖</button>
+          <button id="game-stop" class="bg-red-500 text-white font-bold px-4 py-2 rounded-lg text-xs hover:bg-red-600">手动停止</button>
+          <button id="game-export" class="bg-slate-100 text-slate-700 font-bold px-4 py-2 rounded-lg text-xs hover:bg-slate-200">导出日志</button>
+          <button id="game-clear" class="bg-slate-100 text-slate-500 font-bold px-4 py-2 rounded-lg text-xs hover:bg-slate-200">清空日志</button>
+        </div>
+        <div id="game-status" class="text-xs text-slate-600 mb-2">自动模式：关闭</div>
+        <pre id="game-log" class="text-xs font-mono bg-slate-50 border rounded p-3 max-h-48 overflow-y-auto whitespace-pre-wrap"></pre>
+      </div>
+    </section>
+
+    <!-- v1.0.19 多账号加密隔离 -->
+    <section id="page-accounts" class="absolute inset-0 hidden overflow-y-auto p-8">
+      <div class="max-w-4xl">
+        <h1 class="text-2xl font-black mb-2 text-slate-900">👥 多账号</h1>
+        <p class="text-sm text-slate-500 mb-4">登录态（官网 Cookie）使用 Windows 系统加密（safeStorage）单独保存，不覆盖现有单账号与卡密逻辑；切换账号会取消旧任务并校验返回账号 ID。</p>
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 mb-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold">已保存账号</h2>
+            <div class="flex gap-2">
+              <button id="accounts-capture" class="text-white font-bold px-4 py-2 rounded-lg text-sm" style="background:var(--primary);"><i class="fas fa-plus mr-1"></i>保存当前浏览器登录</button>
+              <button id="accounts-verify" class="bg-slate-100 text-slate-700 font-bold px-4 py-2 rounded-lg text-sm hover:bg-slate-200">重新校验完整性</button>
+            </div>
+          </div>
+          <div id="accounts-list" class="space-y-2 text-sm"></div>
+        </div>
+        <div id="integrity-box" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 text-sm">
+          <h2 class="font-bold mb-2">完整性校验</h2>
+          <div id="integrity-state" class="text-slate-600">加载中...</div>
+          <div class="flex gap-2 mt-3">
+            <button id="integrity-recheck" class="bg-slate-100 text-slate-700 font-bold px-3 py-1.5 rounded text-xs">重新校验</button>
+            <button id="integrity-restore" class="bg-slate-100 text-slate-700 font-bold px-3 py-1.5 rounded text-xs">恢复本地基线</button>
+            <button id="integrity-export" class="bg-slate-100 text-slate-700 font-bold px-3 py-1.5 rounded text-xs">导出校验日志</button>
           </div>
         </div>
       </div>
@@ -638,7 +720,7 @@
             <i class="fas fa-cube text-white text-3xl"></i>
           </div>
           <h1 class="text-3xl font-black text-slate-900">MoonBazaar Helper</h1>
-          <p class="text-sm text-slate-500 mt-2">v<span id="about-version">1.0.16</span></p>
+          <p class="text-sm text-slate-500 mt-2">v<span id="about-version">1.0.18</span></p>
           <div id="about-premium-badge" class="mt-3"></div>
         </div>
 
@@ -891,7 +973,7 @@
         <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
           <h2 class="font-bold text-base mb-3 flex items-center gap-2"><i class="fas fa-sync text-green-500"></i> <span data-i18n="settingsUpdate">软件更新</span></h2>
           <div class="flex justify-between items-center">
-            <div class="text-sm text-slate-600"><span data-i18n="currentVersion">当前版本</span>：v<span id="current-version">1.0.16</span></div>
+            <div class="text-sm text-slate-600"><span data-i18n="currentVersion">当前版本</span>：v<span id="current-version">1.0.18</span></div>
             <button id="check-update-btn" class="bg-green-500 text-white font-bold px-4 py-2 rounded-lg hover:bg-green-600 transition text-sm"><i class="fas fa-search mr-1"></i><span data-i18n="checkUpdate">检查更新</span></button>
           </div>
           <div id="update-result" class="text-xs mt-2 text-slate-500"></div>
