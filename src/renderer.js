@@ -1103,6 +1103,7 @@ if (saveSettingsBtn) {
     const ok = await window.api.setConfigBatch(settingsDraft);
     if (!ok) { mbToast('设置保存失败，请重试', 'error'); return; }
     settingsSaved = JSON.parse(JSON.stringify(settingsDraft));
+    cache.toolbarStyle = settingsSaved.toolbarStyle || 'list';
     settingsDirty = false;
     updateSettingsDirtyUI();
     updateGcProgress(cache.lastGcBalance, settingsSaved.gcTarget || 0);
@@ -1731,6 +1732,14 @@ async function loadTemplates() {
   renderTemplates();
 }
 
+function templateDisplayName(t) {
+  const title = String((t && (t.title ?? t.name)) || '').trim();
+  if (title && title !== '未知') return title;
+  const content = String((t && (t.content ?? t.text ?? t.body)) || '');
+  const firstLine = (content.split(/\r?\n/)[0] || '').trim().slice(0, 30);
+  return firstLine || '未命名模板';
+}
+
 function renderTemplates() {
   const list = document.getElementById('template-list');
   if (!list) return;
@@ -1741,7 +1750,7 @@ function renderTemplates() {
   list.innerHTML = cache.templates.map((t, i) => `
     <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
       <div class="flex justify-between items-start mb-2">
-        <div class="font-bold text-sm text-slate-700">${escapeHtml(t.title || '未命名')}</div>
+        <div class="font-bold text-sm text-slate-700">${escapeHtml(templateDisplayName(t))}</div>
         <div class="flex gap-2">
           <button class="template-edit text-xs text-slate-400 hover:text-sky-500" data-idx="${i}"><i class="fas fa-pen"></i></button>
           <button class="template-del text-xs text-slate-400 hover:text-red-500" data-idx="${i}"><i class="fas fa-trash"></i></button>
@@ -2094,7 +2103,6 @@ if (historyClearBtn) {
 const EMAIL_PROMPTS = {
   multiple_accounts: '用户被判定为多账号违规。请写一封礼貌的申诉邮件，说明自己只使用了一个账号，可能因为共用网络或设备导致误判，请求人工复核。',
   vpn_detected: '用户被检测到使用 VPN。请写一封申诉邮件，说明自己使用 VPN 是为了工作/学习需要，并非恶意规避地区限制，请求解封。',
-  quality_low: '用户的质量分过低导致无法提现。请写一封邮件，说明自己一直认真做题，希望了解具体原因并请求提高质量分。',
   task_reversal: '用户因任务撤销导致余额为负。请写一封邮件，说明任务撤销并非自己责任，请求恢复余额或取消负数。',
   withdraw_rejected: '用户的提现请求被拒绝。请写一封邮件，礼貌询问拒绝原因，并请求重新审核。',
   account_banned: '用户账号被永久封禁。请写一封诚恳的申诉邮件，说明自己一直遵守规则，请求复核并解封。',
@@ -3669,9 +3677,9 @@ async function renderSiteDashboard({ appendTx = false } = {}) {
     if (d.account) {
       mbSetText('site-account', `${escapeHtml(d.account.username || '未命名')} · UID ${escapeHtml(d.account.uid || '—')}<br>邮箱 ${escapeHtml(d.account.emailMasked || '—')} · 注册 ${escapeHtml(d.account.registeredAt || '—')}`);
       const accountEl = document.getElementById('site-account');
-      if (accountEl) accountEl.innerHTML = `${escapeHtml(d.account.username || '未命名')} · UID ${escapeHtml(d.account.uid || '—')}<br>邮箱 ${escapeHtml(d.account.emailMasked || '—')} · 注册 ${escapeHtml(d.account.registeredAt || '—')}<br>质量分 ${d.account.qualityScore ?? '—'} · 地区 ${escapeHtml(d.account.countryCode || '—')}`;
+      if (accountEl) accountEl.innerHTML = `${escapeHtml(d.account.username || '未命名')} · UID ${escapeHtml(d.account.uid || '—')}<br>邮箱 ${escapeHtml(d.account.emailMasked || '—')} · 注册 ${escapeHtml(d.account.registeredAt || '—')}<br>地区 ${escapeHtml(d.account.countryCode || '—')}`;
     } else if (err.account) mbSetText('site-account', err.account);
-    mbSetText('site-balance', d.account ? `${d.account.balanceGc || '—'} GC · 质量分 ${d.account.qualityScore ?? '—'} · 地区 ${d.account.countryCode || '—'}` : (err.account || '—'));
+    mbSetText('site-balance', d.account ? `${d.account.balanceGc || '—'} GC · 地区 ${escapeHtml(d.account.countryCode || '—')}` : (err.account || '—'));
     if (d.transactions) {
       mbV1019.txOffset = d.transactions.rows.length;
       const txEl = document.getElementById('site-tx');
