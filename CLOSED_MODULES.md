@@ -8,8 +8,8 @@
 4. **旧版本清理器**：`legacy-cleaner.js` 的敏感实现（路径扫描、隔离/回滚策略）。
 5. **加固与混淆**：`build-obfuscate.js`、`restore-obfuscate.js`、完整性基线及任何密钥材料。
 6. **私有服务地址与凭据**：真实 API/网盘域名、合作伙伴鉴权、管理员令牌、上游模型密钥、Brevo Key、Cloudflare Token、各类 API Key/Cookie、真实用户数据、日志与构建产物。
-7. **发布与更新链路**：国内网盘同步脚本、私有仓库工作流、签名更新源配置、`afterPack.js` 与完整性私有基线 `integrity.json`、安装包与 `latest.yml`。
-8. **v1.0.19 核心业务模块**：`core/account-manager.js`（safeStorage 多账号加密会话）、`core/site-api.js`（站点 API 直连）、`core/game-guard.js`（游戏安全控制）、`core/integrity.js`（运行时完整性校验）、IMAP/POP3/Exchange 凭据处理与邮件收信/Brevo 回复链路。
+7. **发布与更新链路**：私有打包钩子、签名更新源配置、完整性私有基线、安装包与更新描述文件。
+8. **v1.0.19 核心业务模块**：多账号加密会话管理、站点 API 直连、游戏安全控制、运行时完整性校验、IMAP/POP3/Exchange 凭据处理与邮件收信/发信回复链路。
 9. **品牌使用限制**：见 [TRADEMARK.md](TRADEMARK.md)；代码按 MIT 开源，但官方名称、Logo、图标、域名与发布渠道标识保留，二次分发须标注非官方修改版。
 
 ## 开源版中的占位接口
